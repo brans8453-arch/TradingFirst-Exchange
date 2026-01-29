@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Trading First Exchange</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-financial"></script>
+
+<style>
+body{
+  font-family:Arial;
+  margin:0;
+  background:#0f172a;
+  color:white;
+}
+
+header{
+  background:#020617;
+  padding:10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+button{
+  padding:8px 14px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+.primary{background:#2563eb;color:white;}
+.secondary{background:#475569;color:white;}
+
+.hidden{display:none;}
+
+section{
+  padding:15px;
+}
+
+.card{
+  background:#020617;
+  padding:15px;
+  border-radius:8px;
+  margin-bottom:15px;
+}
+
+input{
+  padding:8px;
+  width:100%;
+  margin-bottom:8px;
+  border-radius:5px;
+  border:none;
+}
+
+.market{
+  height:420px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+}
+
+th,td{
+  padding:8px;
+  border-bottom:1px solid #1e293b;
+}
+
+.table-scroll{
+  max-height:220px;
+  overflow-y:auto;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>Trading First</h2>
+
+<div>
+<button id="btnLogin" class="secondary" onclick="show('login')">Connexion</button>
+<button id="btnProfile" class="secondary hidden" onclick="logout()">Déconnexion</button>
+</div>
+</header>
+
+<!-- HOME -->
+<section id="home">
+<h3>Bienvenue sur Trading First Exchange</h3>
+<p>Plateforme de trading sécurisée.</p>
+
+<div class="market">
+<canvas id="tradingChart"></canvas>
+</div>
+</section>
+
+<!-- LOGIN -->
+<section id="login" class="hidden">
+<h3>Connexion</h3>
+<input id="loginUser" placeholder="Utilisateur">
+<input id="loginPass" placeholder="Mot de passe" type="password">
+<button class="primary" onclick="login()">Se connecter</button>
+</section>
+
+<!-- USER -->
+<section id="user" class="hidden">
+<h3>Dashboard Utilisateur</h3>
+
+<div class="card">
+<p>UID: <strong id="uid"></strong></p>
+<p>Solde: <strong id="userBalance">0 USDT</strong></p>
+<button class="primary" onclick="getSignal()">Trader</button>
+<p id="signalMsg"></p>
+</div>
+
+<div class="card">
+<h3>Historique marché</h3>
+<div class="table-scroll">
+<table>
+<tr><th>Pair</th><th>Prix</th><th>Variation</th></tr>
+<tr><td>BTC/USDT</td><td>64200</td><td>+2%</td></tr>
+<tr><td>ETH/USDT</td><td>3200</td><td>+1.2%</td></tr>
+<tr><td>BNB/USDT</td><td>540</td><td>-0.5%</td></tr>
+<tr><td>SOL/USDT</td><td>120</td><td>+3%</td></tr>
+<tr><td>XRP/USDT</td><td>0.64</td><td>+1%</td></tr>
+<tr><td>ADA/USDT</td><td>0.52</td><td>-1%</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<!-- ADMIN -->
+<section id="admin" class="hidden">
+<h3>Dashboard Administrateur</h3>
+
+<div class="card">
+<h4>Solde Admin</h4>
+<strong id="adminBalance">10000 USDT</strong>
+</div>
+
+<div class="card">
+<h4>Envoyer solde utilisateur</h4>
+<input id="adminUID" placeholder="UID">
+<input id="adminAmount" placeholder="Montant">
+<button class="primary" onclick="sendBalance()">Envoyer</button>
+<p id="adminMsg"></p>
+</div>
+
+<div class="card">
+<button class="primary" onclick="adminSignal()">Générer signal</button>
+<p id="adminSignalMsg"></p>
+</div>
+</section>
+
+<script>
+let currentUser=null;
+let adminTotal=10000;
+let lastSignal=0;
+
+function show(id){
+document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+function logout(){
+currentUser=null;
+document.getElementById("btnLogin").classList.remove("hidden");
+document.getElementById("btnProfile").classList.add("hidden");
+show("home");
+}
+
+function login(){
+let u=document.getElementById("loginUser").value;
+let p=document.getElementById("loginPass").value;
+
+if(u==="admin" && p==="admin123"){
+show("admin");
+}else{
+currentUser="UID-"+Math.floor(Math.random()*90000);
+document.getElementById("uid").innerText=currentUser;
+document.getElementById("userBalance").innerText="0 USDT";
+show("user");
+}
+
+document.getElementById("btnLogin").classList.add("hidden");
+document.getElementById("btnProfile").classList.remove("hidden");
+}
+
+function getSignal(){
+let now=Date.now();
+if(now-lastSignal<60000){
+signalMsg.innerText="Signal indisponible...";
+return;
+}
+lastSignal=now;
+signalMsg.innerText="Signal haussier BTC (simulation)";
+}
+
+function sendBalance(){
+let uid=adminUID.value;
+let amount=parseFloat(adminAmount.value);
+
+if(amount>adminTotal){
+adminMsg.innerText="Solde insuffisant";
+return;
+}
+
+adminTotal-=amount;
+adminBalance.innerText=adminTotal+" USDT";
+adminMsg.innerText="Solde envoyé à "+uid;
+}
+
+function adminSignal(){
+adminSignalMsg.innerText="Signal admin généré";
+}
+
+const ctx=document.getElementById("tradingChart").getContext("2d");
+
+new Chart(ctx,{
+type:'candlestick',
+data:{
+datasets:[{
+label:"BTC/USDT",
+data:Array.from({length:25},(_,i)=>{
+let o=100+Math.random()*40;
+let c=o+(Math.random()*10-5);
+let h=Math.max(o,c)+5;
+let l=Math.min(o,c)-5;
+return{x:i,o:o,h:h,l:l,c:c};
+})
+}]
+},
+options:{responsive:true}
+});
+</script>
+
+</body>
+</html>
